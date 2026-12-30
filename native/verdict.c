@@ -1,0 +1,4 @@
+// 판정이 틀리는 때: "못 뜬다/중간에 떨어진다"고 한 몸이 실제로 더 멀리 간 경우를 센다
+#include "common.h"
+#include "../src/budget.c"
+int main(int c,char**v){static float P[NPARAM];FILE*fp=fopen(v[1],"rb");if(fread(P,4,NPARAM,fp)!=NPARAM)return 1;int n[4]={0},wrong[4]={0},land[4]={0};int shown=0;for(u32 s=1;s<6000;s++){static Design d;Budget b;if(!random_design(&d,s,.9f))continue;budget(&d,&b);n[b.code]++;float hi=0;int ok=0;static Flight f,g;for(int k=0;k<6;k++){flight_init(&f,&d,k+1);while(!f.end)tick_flight(&f,k&1?P:0);if(f.hmax>hi){hi=f.hmax;g=f;}ok|=f.end==1;}land[b.code]+=ok;if((b.code==1&&hi>300)||(b.code==2&&hi>b.height*1.15f+100)||(b.code==3&&ok)){wrong[b.code]++;if(shown++<(c>2?atoi(v[2]):0)){printf("seed %u code %d twr %.2f predicted %.0f got %.0f lost %d spin %d\n",s,b.code,b.twr,b.height,hi,g.nlost,b.spin);show(&d);}}}for(int k=0;k<4;k++)printf("code%d n%d wrong%d landed%d\n",k,n[k],wrong[k],land[k]);}
