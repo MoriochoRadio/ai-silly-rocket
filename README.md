@@ -29,12 +29,12 @@
 
 | | 손으로 짠 자동조종 | 연습생, 처음 보는 로켓 | 연습생, 그 로켓으로 더 배운 뒤 |
 |---|---|---|---|
-| 멀쩡한 편 | 26% | 61% | **83%** |
-| 엉터리 | 15% | 27% | **64%** |
+| 멀쩡한 편 | 27% | 60% | **90%** |
+| 엉터리 | 23% | 39% | **79%** |
 
-- 앞의 두 칸은 1,000대씩, 마지막 칸은 48대씩입니다. 그 48대는 배우기 전에 64%와 32%였습니다.
-- 끝까지 못 내리는 로켓도 있습니다. 엉터리 48대 가운데 16대는 한 번도 못 내렸습니다.
-- 갓난 조종사는 달까지는 자주 가지만, 내리는 건 아직 드뭅니다(32대 가운데 5대).
+- 앞의 두 칸은 1,000대씩, 마지막 칸은 48대씩입니다. 그 48대는 배우기 전에 66%와 41%였습니다.
+- 끝까지 못 내리는 로켓도 있습니다. 엉터리 48대 가운데 9대는 한 번도 못 내렸습니다.
+- 갓난 조종사는 달까지는 자주 가지만, 한 번이라도 내린 건 64대 가운데 23대입니다.
 
 자세한 방법, 도와준 것, 단순하게 바꾼 것: [docs/how-it-works.md](docs/how-it-works.md), [docs/measurements.md](docs/measurements.md)
 
@@ -52,6 +52,6 @@ npm run build        # C를 WebAssembly로 (clang, lld 필요)
 
 ## 만든 사람
 
-- 기획, 방향, 플레이 테스트: [MoriochoRadio](https://github.com/MoriochoRadio)
+- 기획과 방향: [MoriochoRadio](https://github.com/MoriochoRadio)
 - 코드와 그림: Claude와 함께 작성
 - 글꼴: [Bagel Fat One](https://github.com/JAMO-TYPEFACE/BagelFat), IBM Plex Sans KR을 줄이고 이름을 바꾼 Silly Sans ([원본](https://github.com/IBM/plex)) (둘 다 SIL OFL 1.1, 화면에 나오는 글자만 남김. [fonts/LICENSE.txt](fonts/LICENSE.txt))

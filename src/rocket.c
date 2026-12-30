@@ -105,7 +105,7 @@ typedef struct {
   int step,phase,end,maxdepth; // end: 0 비행중 1 착륙 2 폭발/파손 3 지구에 주저앉음 4 우주 미아 5 시간 끝
   float restt,hmax,dmin,impact,upsum,wind,windph; int upn; float moont; int touched, nlost; float fuelAtSwitch, vAtSwitch;
   float ax,ay,al;    // 직전 비중력 가속도
-  u32 rng; int dirty; int left; float hdead; int stagecd,swnow;
+  u32 rng; int dirty; int left; float hdead; int stagecd,swnow; float calm; int calmn; float fmid;
 } Flight;
 
 static float frand(u32*s){ u32 x=*s; x^=x<<13; x^=x>>17; x^=x<<5; *s=x; return (x>>8)*(1.f/16777216.f); }
@@ -242,6 +242,7 @@ static void pilot_auto(Flight*f){ Design*d=f->d; float g[NG],am; ActF A[MAXP]; o
 }
 
 // ---------- 물리 한 걸음 ----------
+static float fuel_total(const Flight*f){ float t=0;for(int i=0;i<f->d->n;i++)if(!f->st[i])t+=f->fuel[i]; return t; }
 static void step_flight(Flight*f){ Design*d=f->d; float c=fcos(f->a),s=fsin(f->a); float FX=0,FY=0,TQ=0; float he=hE(f),hm=hM(f);
   int clamp=f->t<1.0f;
   // 조종 신호 -> 힘 (몸 좌표)
@@ -287,8 +288,10 @@ static void step_flight(Flight*f){ Design*d=f->d; float c=fcos(f->a),s=fsin(f->a
   f->t+=DT; f->step++; if(f->stagecd>0&&f->step%CTRL==0)f->stagecd--;
   // 기록과 끝
   he=hE(f);hm=hM(f); if(he>f->hmax)f->hmax=he; if(hm<f->dmin)f->dmin=hm;
+  if(!f->phase&&f->fmid==0&&hm<GAP*0.7f)f->fmid=fuel_total(f)/f->fuel0;
   if(!f->phase&&hm<SWITCH){f->phase=1;f->swnow=1;f->fuelAtSwitch=0;for(int i=0;i<d->n;i++)if(!f->st[i])f->fuelAtSwitch+=f->fuel[i]; f->vAtSwitch=fsqrt(f->vx*f->vx+f->vy*f->vy);}
   float sp=fsqrt(f->vx*f->vx+f->vy*f->vy);
+  if(f->touched){ f->calmn++; if(ground&&hm<he)f->calm+=fexp(-sp-1.5f*fabs1(f->w)); } // 닿은 뒤에 얼마나 가만히 있나
   if(ground&&sp<0.35f&&fabs1(f->w)<0.12f)f->restt+=DT; else f->restt=0;
   if(f->restt>1.2f){ if(hm<he){f->end=1;} else if(f->restt>2.5f||f->hmax>25)f->end=3; }
   if(f->t>TMAX)f->end=5;
@@ -305,14 +308,15 @@ static int stage_of(const Flight*f){ // 0 못 뜸 1 발사대 떠남 2 똑바로
   int s=0; if(f->hmax>20)s=1; if(f->hmax>1000)s=2; if(f->hmax>AIR)s=3; if(f->dmin<60)s=4; if(f->end==1)s=5;
   if(s==5){ float X=f->x,Y=f->y-MOON_Y,D=fsqrt(X*X+Y*Y); if((X*-fsin(f->a)+Y*fcos(f->a))/D>0.85f)s=6; } return s; }
 static float bodyup_moon(const Flight*f){ float X=f->x,Y=f->y-MOON_Y,D=fsqrt(X*X+Y*Y); return (X*-fsin(f->a)+Y*fcos(f->a))/D; }
-static float fuel_total(const Flight*f){ float t=0;for(int i=0;i<f->d->n;i++)if(!f->st[i])t+=f->fuel[i]; return t; }
 // 이륙 담당의 점수: 달 앞에 연료를 남기고, 똑바로, 너무 빠르지 않게 데려다 놓기
+static int rookie; // 갓난 조종사가 배우는 중인가. 이때만 연료 아끼기를 더 쳐 준다
 static float score_launch(const Flight*f){ float h=f->hmax; float s=0.7f*clampf(h/25.f,0,1)+0.7f*clampf(h/200.f,0,1)+0.8f*clampf(h/1000.f,0,1)+4*(1-f->dmin/GAP)+1.0f*f->upsum/150.f-0.03f*f->nlost;
-  if(f->phase){ s+=1+4*f->fuelAtSwitch/f->fuel0; float X=-f->x,Y=MOON_Y-f->y,D=fsqrt(X*X+Y*Y),v=f->vAtSwitch+1e-3f; float al=(f->vx*X+f->vy*Y)/D; float miss=fabs1(f->vx*Y-f->vy*X)/v; // 이대로 가면 달 중심에서 얼마나 빗나가나
-    s+=al>0?1.5f*fexp(-(miss*miss)/(250.f*250)):-1; if(v>95)s-=(v-95)*0.02f; if(v<45)s-=(45-v)*0.03f; s-=0.25f*clampf(fabs1(f->w)-0.15f,0,4); }
+  if(rookie)s+=2*f->fmid; // 중간까지 연료를 얼마나 아꼈나
+  if(f->phase){ s+=1+(rookie?6:4)*f->fuelAtSwitch/f->fuel0; float X=-f->x,Y=MOON_Y-f->y,D=fsqrt(X*X+Y*Y),v=f->vAtSwitch+1e-3f; float al=(f->vx*X+f->vy*Y)/D; float miss=fabs1(f->vx*Y-f->vy*X)/v; // 이대로 가면 달 중심에서 얼마나 빗나가나
+    s+=al>0?1.5f*fexp(-(miss*miss)/(250.f*250)):-1; if(rookie){if(v>55)s-=(v-55)*0.025f;}else if(v>95)s-=(v-95)*0.02f; if(v<45)s-=(45-v)*0.03f; s-=0.25f*clampf(fabs1(f->w)-0.15f,0,4); }
   return s; }
 // 착륙 담당의 점수: 세우고, 줄이고, 살살 닿아 멈추기
 static float score_land(const Flight*f){ float s=1.5f*(1-f->dmin/SWITCH); if(f->upn>0)s+=1.0f*f->upsum/f->upn;
-  if(f->touched){ s+=1+2*fexp(-f->impact/40.f)+4*fexp(-f->impact/9.f); if(!f->st[f->d->core])s+=1; }
+  if(f->touched){ s+=1+2*fexp(-f->impact/40.f)+4*fexp(-f->impact/9.f); if(!f->st[f->d->core])s+=1+3*f->calm/(f->calmn+1); }
   if(f->end==1){ s+=5+(bodyup_moon(f)>0.85f)+0.5f*fuel_total(f)/f->fuel0-0.08f*f->nlost; }
   return s; }
