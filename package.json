@@ -1,0 +1,16 @@
+{
+  "name": "ai-silly-rocket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "아무렇게나 조립한 로켓을 AI가 몰며 달에 내리는 법을 배우는 웹 게임",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -c-1",
+    "test": "node --test tests/sim.test.cjs",
+    "test:page": "node --test tests/page.test.cjs",
+    "build": "sh tools/build.sh"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "jsdom": "^31.3.0"
+  }
+}

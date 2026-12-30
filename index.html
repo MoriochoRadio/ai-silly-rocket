@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>엉터리 로켓</title>
+<meta name="description" content="아무렇게나 붙인 로켓을 AI가 몰아요. 수백 번 터지다가 그 몸으로 달에 내리는 법을 찾아내요.">
+<meta name="theme-color" content="#93d2f6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l4 6 7-2-1 7 6 4-6 4 1 7-7-2-4 6-4-6-7 2 1-7-6-4 6-4-1-7 7 2z' fill='%23e23b3b'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffd12e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body data-mode="build">
+<canvas id="view" aria-label="로켓이 나는 하늘"></canvas>
+
+<header id="top">
+  <h1>엉터리 로켓</h1>
+  <nav>
+    <button id="b-daily" type="button">오늘의 상자</button>
+    <button id="b-album" type="button">앨범</button>
+    <button id="b-help" type="button">설명</button>
+    <button id="b-sound" type="button" aria-pressed="true">소리 켬</button>
+  </nav>
+</header>
+
+<main id="bench">
+  <div id="mat">
+    <canvas id="matc" tabindex="0" role="application" aria-label="조립판. 화살표로 움직이고 엔터로 붙이고 R로 기울이고 지우기 키로 떼요"></canvas>
+    <div id="tools" hidden>
+      <button type="button" id="t-l" aria-label="왼쪽으로 기울이기">⟲ 기울이기</button>
+      <button type="button" id="t-r" aria-label="오른쪽으로 기울이기">기울이기 ⟳</button>
+      <button type="button" id="t-del">떼기</button>
+    </div>
+    <p id="hint"></p>
+  </div>
+  <div id="tray" role="listbox" aria-label="부품"></div>
+  <section id="card" aria-label="로켓 검사표">
+    <div id="label"><input id="name" maxlength="14" aria-label="로켓 이름" autocomplete="off" spellcheck="false"><button id="b-name" type="button" aria-label="다른 이름 짓기">바꾸기</button></div>
+    <p id="verdict" aria-live="polite"></p>
+    <dl id="stats"></dl>
+    <p id="daily" hidden></p>
+    <div class="row"><button type="button" id="b-rand" class="yellow">아무렇게나</button><button type="button" id="b-undo">되돌리기</button><button type="button" id="b-clear">비우기</button></div>
+    <button type="button" id="b-go" class="go">날려 보기</button>
+    <fieldset id="who"><legend>조종사</legend>
+      <label><input type="radio" name="who" value="1" checked><span><b>연습생</b> 다른 로켓을 많이 몰아 봤어요</span></label>
+      <label><input type="radio" name="who" value="0"><span><b>갓난 조종사</b> 아무것도 몰라요. 많이 터져요</span></label>
+    </fieldset>
+  </section>
+</main>
+
+<aside id="log" aria-label="배우는 중">
+  <button type="button" id="b-back">조립대로</button>
+  <p id="count"><b id="n-try">0</b>번 날렸어요</p>
+  <p id="say" aria-live="polite"></p>
+  <ol id="ladder"></ol>
+  <canvas id="grow" width="560" height="150" aria-hidden="true"></canvas>
+  <p id="vs"></p>
+  <div class="row"><button type="button" id="b-speed">빠르기 보통</button><button type="button" id="b-full">배우기 천천히</button><button type="button" id="b-swarm">대표만 보기</button></div>
+  <button type="button" id="b-duel" class="go">직접 몰아서 겨루기</button>
+  <button type="button" id="b-share">이 로켓 보내기</button>
+</aside>
+
+<div id="hud" hidden>
+  <p id="gauge"></p>
+  <div id="pads"><button type="button" id="k-l" aria-label="왼쪽으로 돌기">◀</button><button type="button" id="k-r" aria-label="오른쪽으로 돌기">▶</button><button type="button" id="k-s">떼어 내기</button><button type="button" id="k-u" class="go">불꽃</button></div>
+  <button type="button" id="b-quit">그만 몰기</button>
+</div>
+
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"><div id="dlg-body"></div><button type="button" id="dlg-x">닫기</button></dialog>
+<noscript>자바스크립트를 켜야 로켓을 날릴 수 있어요.</noscript>
+
+<script src="src/rocket.wasm.js?v=1"></script>
+<script src="src/sim.js?v=1"></script>
+<script src="data/pilot.js?v=1"></script>
+<script src="src/art.js?v=1"></script>
+<script src="src/world.js?v=1"></script>
+<script src="src/trainer.js?v=1"></script>
+<script src="src/sound.js?v=1"></script>
+<script src="src/builder.js?v=1"></script>
+<script src="src/app.js?v=1"></script>
+</body>
+</html>
