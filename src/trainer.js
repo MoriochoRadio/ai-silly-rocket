@@ -12,7 +12,7 @@
   };
   R.Trainer = class {
     constructor(sim, o) { this.S = sim; this.o = o || {}; this.ws = []; this.id = 0; this.on = false; this.reset(); }
-    reset() { this.gen = 0; this.flights = 0; this.hist = []; this.first = {}; this.rate = null; this.best = 0; }
+    reset() { this.gen = 0; this.flights = 0; this.hist = []; this.first = {}; this.rate = null; this.best = 0; this.bestSc = -1; this.bestBrain = null; }
     spawn() {
       if (this.ws.length || this.o.inline) return; const n = this.o.workers || Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1));
       try { const u = URL.createObjectURL(new Blob(['(' + R.simSource + ')();\n(' + workerSrc + ')();'], { type: 'text/javascript' })); for (let i = 0; i < n; i++) { const w = new Worker(u); w.onmessage = e => this.got(i, e.data); w.onerror = () => { this.o.inline = true; this.ws = []; if (this.on) this.begin(this.job); }; w.postMessage({ k: 'wasm', b64: ROCKET_WASM }); this.ws.push(w); } } catch (e) { this.o.inline = true; this.ws = []; }
@@ -37,7 +37,7 @@
     send() {
       const ex = this.gen % 10 === 0 || this.gen < 4; this.ws.forEach((w, i) => w.postMessage({ k: 'next', id: this.id, gen: this.gen, fa: this.fa, fb: this.fb, exam: ex && i === 0 ? 5000 + this.gen * 20 : 0 }));
     }
-    exam(r, gen) { this.rate = r.slice(0, 7).map(v => v / 20); this.impact = r[7]; let st = 0; for (let z = 1; z < 7; z++) if (r[z]) st = z; for (let z = 1; z <= st; z++) if (!this.first[z]) this.first[z] = this.flights; this.best = Math.max(this.best, st); this.hist.push({ n: this.flights, r: this.rate, g: gen }); const H = this.hist; if (H.length > 5 && H.slice(-5).every(h => h.r[5] >= .95) || this.flights > 6e5) this.on = false; if (this.o.onexam) this.o.onexam(this); } // 다 익혔으면 컴퓨터를 쉬게 한다
+    exam(r, gen) { this.rate = r.slice(0, 7).map(v => v / 20); this.impact = r[7]; let st = 0; for (let z = 1; z < 7; z++) if (r[z]) st = z; for (let z = 1; z <= st; z++) if (!this.first[z]) this.first[z] = this.flights; this.best = Math.max(this.best, st); const sc = r[5] * 2 + r[6] + r[4] * .1 + r[3] * .01; if (sc >= (this.bestSc ?? -1)) { this.bestSc = sc; this.bestBrain = this.S.mean(); } this.hist.push({ n: this.flights, r: this.rate, g: gen }); const H = this.hist; if (H.length > 5 && H.slice(-5).every(h => h.r[5] >= .95) || this.flights > 6e5) this.on = false; if (this.o.onexam) this.o.onexam(this); } // 다 익혔으면 컴퓨터를 쉬게 한다
     tick(ms) { // 일꾼을 못 쓰는 곳(파일로 연 경우)에서는 화면 사이사이에 조금씩
       if (!this.on || this.ws.length || this.lag() > 0) return; const t = performance.now(); this.k = this.k || 0; do { if (this.k === 0) this.S.e.l_snap(); this.S.e.l_eval(this.k++); if (this.k >= this.P) { this.k = 0; this.S.e.l_update(); this.gen++; this.flights += this.P * this.m.kw * (this.S.e.l_hasb() ? 2 : 1) + 2; if (this.gen % 10 === 0 || this.gen < 4) this.exam(this.S.exam(5000 + this.gen * 20, 20), this.gen); } } while (performance.now() - t < ms);
     }

@@ -18,19 +18,28 @@ static void rank_util(const float*F,float*U,int P,int stride){ // 순위 점수�
   for(int i=0;i<P;i++){ int lo=0,eq=0; for(int j=0;j<P;j++){ if(F[j*stride]<F[i*stride])lo++; else if(F[j*stride]==F[i*stride])eq++; } U[i]+=(lo+(eq-1)*0.5f)/(P-1)-0.5f; } }
 
 // ---------- 로켓 한 대를 놓고 그 자리에서 배우기 ----------
-#define HALFMAX 32
+#define HALFMAX 64
 #define NSNAP 6
-typedef struct { Design d; ES a,b; int gen,half,kw,hasB,nsnap,scratch; u32 seed; Flight snap[NSNAP]; float FA[2*HALFMAX],FB[2*HALFMAX]; int stage[2*HALFMAX]; } Learner;
+typedef struct { Design d; ES a,b; int gen,half,kw,hasB,nsnap,scratch; float sigB,lrB,lam; u32 seed; Flight snap[NSNAP]; float FA[2*HALFMAX],FB[2*HALFMAX]; int stage[2*HALFMAX]; } Learner;
 static void learner_begin(Learner*L,const float*start,u32 seed,float sig,float lr,int half,int kw){ // start가 0이면 갓난 조종사
-  L->gen=0;L->half=half;L->kw=kw;L->nsnap=0;L->hasB=start!=0;L->seed=seed;L->scratch=start==0; ES*e[2]={&L->a,&L->b}; u32 r=mixs(seed+99);
+  L->gen=0;L->half=half;L->kw=kw;L->nsnap=0;L->hasB=start!=0;L->seed=seed;L->scratch=start==0; L->sigB=sig; L->lrB=lr; L->lam=1; ES*e[2]={&L->a,&L->b}; u32 r=mixs(seed+99);
   for(int q=0;q<2;q++){ for(int i=0;i<NP;i++){e[q]->mu[i]=start?start[q*NP+i]:(i<(NG+1)*NH?0.3f:0.05f)*gauss12(&r);e[q]->m1[i]=e[q]->m2[i]=0;} e[q]->n=0;e[q]->sig=sig;e[q]->lr=lr;e[q]->wd=0.0005f; } }
 static void learner_mean(const Learner*L,float*P){ for(int i=0;i<NP;i++){P[i]=L->a.mu[i];P[NP+i]=L->hasB?L->b.mu[i]:L->a.mu[i];} }
 static u32 pad_seed(const Learner*L,int k){ return L->seed*131+L->gen*17+k+1; }
+// 쉬운 연습: lam이 작을수록 달 바로 위에서 천천히, 똑바로 시작한다. 1이면 실제로 도착한 그대로.
+static void ease(Flight*f,float lam,u32*r){ if(lam>=0.999f)return; float X=f->x,Y=f->y-MOON_Y,D=fsqrt(X*X+Y*Y),ux=X/D,uy=Y/D; float h=14+(SWITCH-14)*lam*lam; float sp=fsqrt(f->vx*f->vx+f->vy*f->vy), v=fsqrt(2*1.6f*h)*(0.3f+0.5f*lam); if(v>sp)v=sp;
+  float vl=(f->vx*uy-f->vy*ux)*lam, vu=-v; f->x=ux*(R_M+h);f->y=MOON_Y+uy*(R_M+h); f->vx=ux*vu+uy*vl;f->vy=uy*vu-ux*vl; float bx=-fsin(f->a),by=fcos(f->a),s=ux*by-uy*bx,c=ux*bx+uy*by; // 몸이 위쪽에서 기운 각도를 lam배로
+  float off=c>0?s*(1.2f):(s>0?3.14159f-s:-3.14159f-s); f->a+=-off+off*lam+(frand(r)-0.5f)*0.3f; f->w*=lam; f->dmin=h; }
+static void learner_level(Learner*L);
 static void learner_snap(Learner*L){ // 평균 두뇌로 달 앞까지 가 본다. 도착하면 그 순간을 저장
-  Flight f; for(int k=0;k<2;k++){ flight_init(&f,&L->d,pad_seed(L,k+7)); run_launch(&f,L->a.mu); if(f.phase&&!f.end){ to_landing(&f); L->snap[(L->gen*2+k)%NSNAP]=f; if(L->nsnap<NSNAP){L->snap[L->nsnap]=f;L->nsnap++;} if(!L->hasB){L->hasB=1;for(int i=0;i<NP;i++){L->b.mu[i]=L->a.mu[i];L->b.m1[i]=L->b.m2[i]=0;}L->b.n=0;} } } }
+  Flight f; for(int k=0;k<2;k++){ flight_init(&f,&L->d,pad_seed(L,k+7)); run_launch(&f,L->a.mu); if(f.phase&&!f.end){ to_landing(&f); L->snap[(L->gen*2+k)%NSNAP]=f; if(L->nsnap<NSNAP){L->snap[L->nsnap]=f;L->nsnap++;} if(!L->hasB){L->hasB=1;for(int i=0;i<NP;i++){L->b.mu[i]=L->a.mu[i];L->b.m1[i]=L->b.m2[i]=0;}L->b.n=0;L->b.sig=L->sigB;L->b.lr=L->lrB;L->lam=0.02f;} } }
+  learner_level(L); }
+static void land_start(Learner*L,Flight*f,int k){ *f=L->snap[(L->gen+k*3)%L->nsnap]; f->d=&L->d; u32 r=mixs(L->seed*31+L->gen*977+k*7+5); float u=frand(&r); ease(f,k&1?1:L->lam*(0.7f+0.3f*u),&r); } // 절반은 실제 도착한 그대로
+// 평균 두뇌가 지금 단계를 해내면 조금 더 멀리서, 못하면 조금 더 가까이서 연습한다
+static void learner_level(Learner*L){ if(!L->nsnap)return; int ok=0; for(int k=0;k<2;k++){ Flight f; land_start(L,&f,k*2); f.rng+=k*77; run_land(&f,L->b.mu-NP); ok+=f.end==1; } L->lam+=ok==2?0.05f:ok==1?0.01f:-0.025f; L->lam=clampf(L->lam,0.02f,1); }
 static void learner_eval(Learner*L,int i){ // i번 쌍둥이를 날려 본다
   float p[NPARAM]; Flight f; u32 s=L->seed*7919+L->gen*2017+i/2; perturb(L->a.mu,p,s,(i&1)?-L->a.sig:L->a.sig); float t=0; for(int k=0;k<L->kw;k++){flight_init(&f,&L->d,pad_seed(L,k));t+=run_launch(&f,p);} L->FA[i]=t;
-  L->FB[i]=0; if(L->nsnap){ perturb(L->b.mu,p+NP,s+5000000,(i&1)?-L->b.sig:L->b.sig); t=0; for(int k=0;k<L->kw;k++){f=L->snap[(L->gen+k*3)%L->nsnap];f.d=&L->d;t+=run_land(&f,p);} L->FB[i]=t; } }
+  L->FB[i]=0; if(L->nsnap){ perturb(L->b.mu,p+NP,s+5000000,(i&1)?-L->b.sig:L->b.sig); t=0; for(int k=0;k<L->kw;k++){land_start(L,&f,k);t+=run_land(&f,p);} L->FB[i]=t; } }
 static void learner_update(Learner*L){ int P=2*L->half; float U[2*HALFMAX]; u32 s=L->seed*7919+L->gen*2017;
   for(int q=0;q<2;q++){ if(q&&!L->nsnap)break; ES*e=q?&L->b:&L->a; for(int i=0;i<P;i++)U[i]=0; rank_util(q?L->FB:L->FA,U,P,1); es_begin(e); for(int h=0;h<L->half;h++)es_add(e,s+h+(q?5000000:0),U[2*h]-U[2*h+1]); es_step(e,P); }
   L->gen++; }

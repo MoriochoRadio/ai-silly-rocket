@@ -1,4 +1,4 @@
-// 브라우저에서 할 "그 자리에서 배우기"를 미리 재 본다. live 신경망|- [sigma] [lr] [half] [kw] [세대] [대수]
+// 브라우저에서 할 "그 자리에서 배우기"를 미리 재 본다. START=로켓 시작번호 live 신경망|- [sigma] [lr] [half] [kw] [세대] [대수]
 #include "common.h"
 #include "../src/budget.c"
 #include "../src/learn.c"
@@ -10,6 +10,6 @@ static void one(int j){Learner*L=calloc(1,sizeof*L);static __thread Flight f;Bud
  learner_mean(L,P);J[j].r1=rate(&L->d,P,40);free(L);}
 static void*wk(void*a){for(;;){int i=__sync_fetch_and_add(&nx,1);if(i>=2*N)return 0;one(i);}}
 int main(int c,char**v){net=v[1][0]!='-';if(net){FILE*f=fopen(v[1],"rb");if(fread(P0,4,NPARAM,f)!=NPARAM)return 1;}if(c>2)SIG=atof(v[2]);if(c>3)LR=atof(v[3]);if(c>4)HALF=atoi(v[4]);if(c>5)KW=atoi(v[5]);if(c>6)GENS=atoi(v[6]);if(c>7)N=atoi(v[7]);
- int j=0;for(int q=0;q<2;q++)for(int s=61000000,n=0;n<N;s++){static Design d;Budget b;if(!random_design(&d,s,q?.9f:.1f))continue;budget(&d,&b);if(b.code||b.left<.04f)continue;J[j].seed=s;J[j++].q=q;n++;}
+ int j=0;for(int q=0;q<2;q++)for(int s=getenv("START")?atoi(getenv("START")):61000000,n=0;n<N;s++){static Design d;Budget b;if(!random_design(&d,s,q?.9f:.1f))continue;budget(&d,&b);if(b.code||b.left<.04f)continue;J[j].seed=s;J[j++].q=q;n++;}
  double t=now();pthread_t th[4];for(int i=0;i<4;i++)pthread_create(&th[i],0,wk,0);for(int i=0;i<4;i++)pthread_join(th[i],0);
  for(int q=0;q<2;q++){float a=0,b=0,e=0;int l=0,h=0,m=0;for(int i=q*N;i<(q+1)*N;i++){a+=J[i].r0/N;b+=J[i].r1/N;e+=J[i].au/N;l+=J[i].f1>=0;h+=J[i].r1>=.5f;m+=J[i].fmoon>=0;if(c>8)printf("%d space%d moon%d first%d half%d  %.2f->%.2f auto%.2f\n",J[i].seed,J[i].fspace,J[i].fmoon,J[i].f1,J[i].f50,J[i].r0,J[i].r1,J[i].au);}printf("%s 달도착 %d/%d 한번이라도착륙 %d/%d 절반이상 %d/%d  평균 %.2f->%.2f 자동 %.2f\n",q?"엉터리":"멀쩡  ",m,N,l,N,h,N,a,b,e);}printf("%.0fs\n",now()-t);}
