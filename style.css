@@ -27,7 +27,7 @@ button.go:hover { background: #b9205d; }
 /* 조립 */
 #bench { position: fixed; z-index: 2; inset: 62px 0 0; display: flex; justify-content: center; align-items: flex-start; gap: 18px; padding: 6px 18px 14px; }
 #mat { position: relative; padding: 9px; background: #0f5f47; border-radius: 10px; box-shadow: 5px 7px 0 var(--sh); flex: none; }
-#matc { display: block; border-radius: 3px; touch-action: none; cursor: crosshair; }
+#matc { display: block; margin: 0 auto; border-radius: 3px; touch-action: none; cursor: crosshair; }
 #hint { margin: 7px 2px 0; min-height: 21px; font-size: 13.5px; line-height: 1.5; color: #e2fff0; max-width: 470px; }
 #tools { position: absolute; left: 14px; right: 14px; top: 14px; display: flex; gap: 6px; justify-content: center; pointer-events: none; }
 #tools button { min-height: 36px; padding: 7px 10px; font-size: 13.5px; pointer-events: auto; }
@@ -60,6 +60,7 @@ fieldset label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0;
 #ladder li { position: relative; display: flex; justify-content: space-between; padding: 3px 8px; background: var(--soft); overflow: hidden; font-size: 13.5px; color: #4b527c; }
 #ladder i { position: absolute; inset: 0; background: #ffd97a; transform-origin: left; transform: scaleX(var(--v)); transition: transform .3s; } #ladder span, #ladder b { position: relative; z-index: 1; }
 #ladder .some, #ladder .done { color: var(--ink); } #ladder .done { font-weight: 700; } #ladder b { font-variant-numeric: tabular-nums; }
+#log > * { flex: none; }
 #grow { width: 100%; height: auto; display: block; } #vs { margin: 0; font-size: 13px; color: #4b527c; } #log .row button { padding: 10px 4px; font-size: 14px; }
 body[data-mode="build"] #log, body[data-mode="duel"] #log, body[data-mode="replay"] #log { display: none; }
 body:not([data-mode="build"]) #bench { display: none; }
@@ -86,8 +87,9 @@ dialog h2 { font-size: 24px; margin: 0 0 8px; } dialog h2:not(:first-child) { ma
   #tray { width: 100%; flex: none; display: flex; align-items: center; overflow-x: auto; overflow-y: hidden; padding: 5px 8px; gap: 6px; box-shadow: 3px 4px 0 var(--sh); touch-action: pan-x; } #tray h2 { font-size: 13px; writing-mode: vertical-rl; margin: 0; flex: none; } #tray .g { display: flex; flex: none; } #tray button { width: 62px; flex: none; font-size: 11px; touch-action: pan-x; white-space: nowrap; } #tray canvas { width: 50px; height: 46px; }
   #card { width: 100%; flex: 1 1 0; min-height: 0; gap: 6px; padding: 8px 10px; box-shadow: 3px 4px 0 var(--sh); }
   #verdict { order: 1; min-height: 40px; font-size: 13px; line-height: 1.45; flex: none; } #daily { order: 2; font-size: 12.5px; padding: 5px 8px; } #card .row { order: 3; } #card .row button { min-height: 38px; padding: 7px 3px; font-size: 13.5px; } #b-go { order: 4; min-height: 46px; flex: none; position: sticky; bottom: 0; z-index: 1; } #b-go:active { transform: none; } #stats { order: 5; } #label { order: 6; padding: 4px 9px; outline-offset: -4px; } #label input { font-size: 17px; } #who { order: 7; }
-  #log { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 46%; padding: 9px 12px max(10px, env(safe-area-inset-bottom)); gap: 6px; box-shadow: 0 -4px 0 var(--sh); border-radius: 0; } #count b { font-size: 27px; } #log > button:first-child { position: absolute; right: 12px; top: 9px; } #say { min-height: 0; font-size: 13.5px; padding-right: 0; } #ladder { grid-template-columns: 1fr 1fr; } #ladder li { font-size: 12px; padding: 2px 6px; } #grow { display: none; } #vs { font-size: 12px; } #log .go { min-height: 44px; font-size: 16px; }
+  #log { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 54%; padding: 9px 12px max(10px, env(safe-area-inset-bottom)); gap: 6px; box-shadow: 0 -4px 0 var(--sh); border-radius: 0; } #count b { font-size: 27px; } #log > button:first-child { position: absolute; right: 12px; top: 9px; } #say { min-height: 0; font-size: 13.5px; padding-right: 0; } #ladder { grid-template-columns: 1fr 1fr; } #ladder li { font-size: 12px; padding: 2px 6px; } #grow { display: none; } #vs { font-size: 12px; } #log .go { min-height: 44px; font-size: 16px; }
   #gauge { top: 92px; font-size: 12.5px; padding: 6px 10px; } #gauge b { font-size: 15px; } #b-quit { top: 48px; left: 10px; } #pads { left: 10px; right: 50px; gap: 7px; } #pads button { min-width: 64px; } #k-u { min-width: 88px !important; } #k-s { min-width: 60px !important; font-size: 13px !important; }
+  body[data-mode="duel"] #toast { top: 140px; }
   #toast { bottom: auto; top: 100px; font-size: 14px; padding: 10px 14px; width: max-content; }
   dialog { padding: 16px; } .alb { grid-template-columns: 1fr 1fr; }
 }

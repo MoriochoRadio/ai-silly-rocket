@@ -57,7 +57,7 @@
   function go() {
     const d = flyable(); if (!d) return; if (!info.ok) builder.set(d); builder.on.sel(-1); R.sound.init(); const who = document.querySelector('input[name=who]:checked').value === '1'; seed = 1 + Math.random() * 1e6 | 0; seen = {}; wonAt = 0; shown = {}; world.wreck = []; world.bits = []; world.fx = []; world.booms = 0; duel = replay = null; solo = false; $('b-swarm').textContent = '대표만 보기'; $('vs').textContent = '';
     trainer.begin({ design: design.map(p => ({ ...p })), start: who ? PILOT : null, seed }); setMode('fly'); swarm(true); panel();
-    const a = S.autoExam(777, 20); $('vs').textContent = '비교: 사람이 짜 둔 자동조종은 이 로켓으로 20번 가운데 ' + a[5] + '번 내려요.';
+    const a = S.autoExam(777, 20); $('vs').textContent = '비교: 사람이 짜 둔 자동조종은 이 로켓으로 20번 가운데 ' + a[5] + '번 내려요.'; fitPad(); world.follow(world.lead, 0, true);
   }
   let shown = {};
   function swarm(snap) { // 지금 세대의 진짜 쌍둥이들
@@ -68,8 +68,9 @@
   function onExam(t) {
     panel(); for (let z = 1; z < 7; z++) if (t.first[z] && !seen[z]) { seen[z] = 1; if (z > 2 && z < 6 || z === 1 && t.hist.length > 1) { say(z === 5 ? nf(t.first[z]) + '번 만에 처음으로 살아서 내렸어요!' : '처음으로 해냈어요: ' + STEPS[z] + ' (' + nf(t.first[z]) + '번째)', 3400); R.sound.step(); } if (z === 5) wonAt = t.first[z]; }
   }
+  function fitPad() { if (mode === 'fly' && innerWidth < 900) world.pad[2] = Math.min(innerHeight * .55, innerHeight - $('log').getBoundingClientRect().top); }
   function panel() {
-    if (mode === 'fly' && innerWidth < 900) world.pad[2] = Math.min(innerHeight * .5, innerHeight - $('log').getBoundingClientRect().top);
+    fitPad();
     const t = trainer, r = t.rate; $('n-try').textContent = nf(t.flights); $('ladder').innerHTML = STEPS.slice(1).map((s, i) => { const v = r ? r[i + 1] : 0; return '<li class="' + (v >= .5 ? 'done' : t.first[i + 1] ? 'some' : '') + '"><span>' + s + '</span><i style="--v:' + v + '"></i><b>' + (r ? Math.round(v * 20) + '/20' : '') + '</b></li>'; }).reverse().join('');
     let m = ''; const code = chk ? chk.code : 0, land = r ? r[5] : 0, H = t.hist; if (!r) m = '첫 비행을 준비하고 있어요.'; else if (code && (land > 0 || code < 3 && r[4] > 0 || code === 1 && r[2] > 0)) m = '계산으로는 안 된다던 몸인데 해내고 있어요! 부품을 흘리거나 빙글빙글 돌면서 길을 찾았어요.'; else if (land >= .95) m = '이 로켓은 다 익혔어요. 이제 직접 겨뤄 보세요.'; else if (land >= .3) m = '꽤 잘 내려요. 더 다듬고 있어요.'; else if (land > 0) m = '가끔 성공해요. 요령을 잡는 중이에요.'; else if (code === 1) m = '계산으로는 뜰 수 없는 몸이에요. 덜 배운 게 아니라 몸이 문제예요. 조립대에서 고쳐 주세요.'; else if (code === 2) m = '계산으로는 연료가 모자라 달까지 못 가요. 덜 배운 게 아니라 몸이 문제예요.'; else if (code === 3 && r[4] > .5) m = '달까지 왔지만 멈출 연료가 없어요. 몸을 고쳐야 해요.'; else if (r[4] >= .5) m = '달에 닿기는 해요. 이제 살살 내리는 법을 찾고 있어요.'; else if (r[3] > .3) m = '우주까지 갔어요. 달을 맞히는 중이에요.'; else if (r[1] > .3) m = '떴어요. 똑바로 가는 법을 배우는 중이에요.'; else m = '아직 넘어지고 터져요. 될 수 있는 몸인데 덜 배웠어요.'; if (t.flights > 60000 && land === 0 && !code) m = '될 수 있는 몸인데 아직 못 찾았어요. 더 기다리거나 조금 고쳐 보세요.'; $('say').textContent = m; grow();
   }
@@ -86,7 +87,8 @@
 
   // ---------- 겨루기 ----------
   const keys = { l: 0, r: 0, u: 0 };
-  function startDuel() { const b = trainer.bestBrain || S.mean(), sd = 1 + Math.random() * 1e6 | 0; world.launch([{ kind: 3, seed: sd, design, main: 1, tag: '나', col: '#ffd12e', ink: '#1d2145' }, { brain: b, seed: sd, design, tag: 'AI', col: '#d92f73' }]); duel = { t: 0, over: 0 }; keys.l = keys.r = keys.u = 0; $('pads').hidden = false; setMode('duel'); $('k-s').hidden = !design.some(p => p.t === 9); world.follow(world.lead, 0, true); say('불꽃으로 올라가서, 달 앞에서 뒤집은 다음 줄이면서 내리세요.', 4500); }
+  function startDuel() { const b = trainer.bestBrain || S.mean(), sd = 1 + Math.random() * 1e6 | 0; world.launch([{ kind: 3, seed: sd, design, main: 1, tag: '나', col: '#ffd12e', ink: '#1d2145' }, { brain: b, seed: sd, design, tag: 'AI', col: '#d92f73' }]); duel = { t: 0, over: 0, wait: 1 }; // 불꽃을 누를 때까지 둘 다 기다린다
+     keys.l = keys.r = keys.u = 0; $('pads').hidden = false; setMode('duel'); $('k-s').hidden = !design.some(p => p.t === 9); world.follow(world.lead, 0, true); say('불꽃을 누르면 출발해요. 달 앞에서 뒤집은 다음 줄이면서 내리세요.', 6000); }
   function duelTick(dt) {
     S.e.manual(keys.u, keys.l - keys.r); const [mine, ai] = world.fl; if (!mine) return; const watch = world.lead === ai, me = watch ? ai : mine; $('pads').hidden = watch; const h = Math.min(me.he, me.hm), moon = me.phase, D = moon ? Math.hypot(me.x, me.y - W.MY) : 1, v = moon ? -((me.vx * me.x + me.vy * (me.y - W.MY)) / D) : Math.hypot(me.vx, me.vy), safe = Math.sqrt(2 * 4 * Math.max(0, me.hm)) + 4; $('gauge').innerHTML = (watch ? 'AI ' : '') + (moon ? '달까지 <b>' + nf(Math.max(0, me.hm)) + 'm</b>' : '높이 <b>' + nf(Math.max(0, me.he)) + 'm</b>') + ' <span class="' + (moon && v > safe ? 'hot' : '') + '">' + (moon ? '내려가는 빠르기 ' : '빠르기 ') + '<b>' + Math.round(v) + '</b></span> 연료 <b>' + Math.round(me.fuel * 100) + '%</b>' + (moon && v > safe && !watch ? ' <em>지금 줄이세요</em>' : '');
     duelEnd(mine, ai, dt);
@@ -119,7 +121,7 @@
   function layout() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1), small = w < 900; world.size(w, h, dpr); const top = $('top').offsetHeight || 52;
     if (mode === 'build') { const room = 212 + ($('tray').offsetHeight || 92) + (daily ? ($('daily').offsetHeight || 32) + 6 : 0), cell = small ? Math.floor(Math.min((w - 24) / 9, (h - top - room) / 13)) : Math.floor(Math.min((h - top - 78) / 13, (w - 640) / 9, 50)); builder.size(Math.max(20, cell), dpr); world.pad = [top, 0, 0, 0]; }
-    else { const lg = $('log'), r = lg.getBoundingClientRect(); world.pad = mode === 'fly' ? (small ? [top, 40, Math.min(h * .5, h - r.top), 0] : [top, 60, 0, r.width + 24]) : mode === 'duel' ? [top, 50, small ? 130 : 60, 0] : [top, 50, 0, 0]; }
+    else { const lg = $('log'), r = lg.getBoundingClientRect(); world.pad = mode === 'fly' ? (small ? [top, 40, Math.min(h * .55, h - r.top), 0] : [top, 60, 0, r.width + 24]) : mode === 'duel' ? [top, 50, small ? 130 : 60, 0] : [top, 50, 0, 0]; }
   }
   function ruler(g) { // 오른쪽 30cm 자: 땅에서 달까지
     const w = world.w, h = world.h, x = w - 34, y0 = world.pad[0] + 16, y1 = h - (world.w < 900 ? world.pad[2] : 0) - 18, H = y1 - y0, Y = km => y1 - km / 5.2 * H; g.setTransform(world.dpr, 0, 0, world.dpr, 0, 0); g.fillStyle = 'rgba(255,209,46,.92)'; g.fillRect(x, y0 - 10, 28, H + 20); g.fillStyle = '#fff'; g.fillRect(x - 2, y0 - 10, 2, H + 20); g.strokeStyle = '#1d2145'; g.fillStyle = '#1d2145'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k <= 52; k++) { const y = Y(k / 10), L = k % 10 === 0 ? 11 : k % 5 === 0 ? 8 : 4; g.moveTo(x, y); g.lineTo(x + L, y); } g.stroke(); g.font = '600 10px "Silly Sans",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; for (let k = 1; k < 6; k++) g.fillText(k, x + 14, Y(k));
@@ -131,6 +133,7 @@
   function step(dt) {
     trainer.tick(9); const L = world.lead, H = L ? Math.min(L.he, L.hm) : 0; let sp = 1;
     if (mode === 'fly' || mode === 'replay') { sp = warp; if (L && !L.end) { const cruise = L.he > 700 && L.hm > 420; world.ff = W.lerp(world.ff || 1, cruise ? 4 : 1, 1 - Math.exp(-dt * 2)); sp *= world.ff; } else world.ff = 1; } if (mode === 'duel' && L && L === world.fl[1] && !L.end) sp = L.he > 700 && L.hm > 420 ? 6 : 2; else if (mode === 'duel' && L && !keys.l && !keys.r && !keys.u && !L.end && L.he > 2600 && L.hm > 1500) sp = 3;
+    if (mode === 'duel' && duel && duel.wait) { if (keys.u) duel.wait = 0; else sp = 0; }
     world.speed = sp; if (mode !== 'build') world.run(dt * sp); world.decor(dt * Math.min(sp, 2)); R.sound.engine(L && !L.end && mode !== 'build' ? Math.min(1, L.thr.reduce((a, v, i) => a + ([2, 3].includes(T[L.d[i].t].kind) && !L.st[i] ? v : 0), 0) * .4) * (L.he < 2000 ? 1 : .35) : 0);
     if (L) for (let i = 0; i < L.d.length; i++) if (L.st[i] && !(L.hs || (L.hs = {}))[i]) { L.hs[i] = 1; if (L.d[i].t > 12) R.sound.part(L.d[i].t); }
     if (mode === 'fly') { const alive = world.fl.filter(f => !f.end); for (const f of world.fl) if (f.end === 1 && !f.saved) { f.saved = 1; if (f === L || !shown.land) { world.lead = f; if (!shown.land) { shown.land = 1; say(name + ', 달에 내렸어요!', 3500); R.sound.win(); confetti(f); } } saveLand(f); }
@@ -147,7 +150,7 @@
   $('b-speed').onclick = () => { warp = warp === 1 ? 3 : 1; $('b-speed').textContent = warp === 1 ? '빠르기 보통' : '빠르기 3배'; }; $('b-full').onclick = () => { trainer.full = !trainer.full; $('b-full').textContent = trainer.full ? '배우기 전속력' : '배우기 천천히'; if (trainer.full) say('화면보다 훨씬 빨리 배워요. 컴퓨터가 바빠져요.'); }; $('b-swarm').onclick = () => { solo = !solo; $('b-swarm').textContent = solo ? '떼로 보기' : '대표만 보기'; swarm(true); }; $('b-duel').onclick = startDuel; $('b-quit').onclick = endDuel; $('b-share').onclick = share; $('b-album').onclick = album; $('b-help').onclick = help; $('b-daily').onclick = openDaily;
   const snd = v => { R.sound.set(v); $('b-sound').textContent = v ? '소리 켬' : '소리 끔'; $('b-sound').setAttribute('aria-pressed', v); store.set('snd', v); }; $('b-sound').onclick = () => snd(!R.sound.on); addEventListener('pointerdown', () => { if (R.sound.on) R.sound.set(true); }, { once: true });
   const hold = (id, k) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = 1; try { b.setPointerCapture(e.pointerId); } catch (x) { } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { keys[k] = 0; }); b.addEventListener('contextmenu', e => e.preventDefault()); }; hold('k-l', 'l'); hold('k-r', 'r'); hold('k-u', 'u'); $('k-s').onclick = () => S.e.v_stage(0);
-  const KM = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u' }; addEventListener('keydown', e => { if (mode === 'duel' && !dlg.open) { const k = KM[e.key]; if (k) { keys[k] = 1; e.preventDefault(); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) S.e.v_stage(0); } else if (e.key === 'Escape') endDuel(); } }); addEventListener('keyup', e => { const k = KM[e.key]; if (k) keys[k] = 0; });
+  const KM = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u' }; addEventListener('keydown', e => { if (mode === 'duel' && !dlg.open) { const k = KM[e.key]; if (k) { keys[k] = 1; e.preventDefault(); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat && duel && !duel.wait) S.e.v_stage(0); } else if (e.key === 'Escape') endDuel(); } }); addEventListener('keyup', e => { const k = KM[e.key]; if (k) keys[k] = 0; });
   addEventListener('resize', layout); addEventListener('blur', () => { keys.l = keys.r = keys.u = 0; });
   addEventListener('hashchange', fromLink); function fromLink() { const m = /r=([A-Za-z0-9_-]+)/.exec(location.hash), n = /n=([^&]*)/.exec(location.hash); if (!m) return false; const d = dec(m[1]); if (!d || d.length < 2) { say('로켓 링크가 망가졌어요.'); return false; } if (mode !== 'build') toBuild(); try { name = n ? decodeURIComponent(n[1]).slice(0, 14) : ''; } catch (e) { name = ''; } builder.set(d); say('받은 로켓이에요. 날려 보세요.', 3000); return true; }
 
